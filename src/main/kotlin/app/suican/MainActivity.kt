@@ -104,15 +104,13 @@ abstract class AppScreen : Activity() {
 
     private fun testLiveUpdate() {
         val nm = getSystemService(NotificationManager::class.java)
-        val blocked = !timerNotificationsEnabled()
+        val blocked = !canNotify()
         val builder = AlertDialog.Builder(this).setTitle("灵动岛测试")
         if (blocked) {
-            val channel = if (!canNotify()) CHANNEL else TIMER_CHANNEL
-            val label = if (channel == CHANNEL) "服药提醒" else "服药倒计时"
-            builder.setMessage("请先允许药记发送通知，并开启「$label」，再返回测试。")
+            builder.setMessage("请先允许药记发送通知，并开启「服药提醒」，再返回测试。")
                 .setNegativeButton("取消", null).setPositiveButton("通知设置") { _, _ ->
                     val intent = if (nm.areNotificationsEnabled())
-                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, channel)
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
                     else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     try {
                         startActivity(intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
@@ -152,16 +150,16 @@ abstract class AppScreen : Activity() {
                     return
                 }
                 seen = true
-                val seconds = ((test.`when` - System.currentTimeMillis() + 999) / 1000).coerceIn(0L, 60L)
+                val seconds = ((test.`when` + 60_000L - System.currentTimeMillis() + 999) / 1000).coerceIn(0L, 60L)
                 val status = when {
-                    Build.VERSION.SDK_INT < 36 -> "当前系统低于 Android 16，仅显示普通倒计时通知。"
+                    Build.VERSION.SDK_INT < 36 -> "当前系统低于 Android 16，仅显示普通待服通知。"
                     test.flags and Notification.FLAG_PROMOTED_ONGOING != 0 ->
                         "系统已提升为实时通知。请回到桌面查看状态栏，具体样式由手机系统决定。"
                     !nm.canPostPromotedNotifications() ->
-                        "系统未开放或未允许实时更新，当前为普通倒计时通知。"
+                        "系统未开放或未允许实时更新，当前为普通待服通知。"
                     else -> "已请求实时更新，系统暂未提升。可回到桌面查看实际效果。"
                 }
-                dialog.setMessage("$status\n\n剩余 $seconds 秒，结束后自动移除。关闭窗口不会停止测试。")
+                dialog.setMessage("$status\n\n模拟待服通知将在 $seconds 秒后移除，不会记录服药。")
                 if (seconds == 0L) nm.cancel(LIVE_TEST_ID)
                 handler.postDelayed(this, 1000)
             }
@@ -372,7 +370,7 @@ class MainActivity : AppScreen() {
             .filter { it.second > base }.sortedBy { it.second }
         val content = column(14)
         val timer = CheckBox(this).apply {
-            text = "同时开启通知倒计时"
+            text = "在通知栏显示普通倒计时"
             isEnabled = timerNotificationsEnabled()
             isChecked = isEnabled && store.prefs.contains("timer/${item.key}")
         }
@@ -568,24 +566,34 @@ class MainActivity : AppScreen() {
             button("后台运行保障") { startActivity(Intent(this@MainActivity, BackgroundActivity::class.java)) }
         }
         card().apply {
-            line("实时通知", 19, ink)
-            liveTestButton()
-            line("在「稍后提醒」中勾选倒计时，或在服药通知里点「倒计时10分钟」。结束倒计时不会取消到点提醒。")
+            line("灵动岛 · 待服提醒", 19, ink)
+            line("到点后显示「待服」，展开可点「已服」或「稍后提醒」。多次到点时优先显示最早的一次。推迟期间的倒计时只在通知栏显示。")
             if (Build.VERSION.SDK_INT >= 36) {
+                put(Switch(this@MainActivity).apply {
+                    text = "到点请求实时提醒"
+                    minHeight = dp(48)
+                    isChecked = store.prefs.getBoolean(LIVE_DOSES, true)
+                    setOnCheckedChangeListener { _, enabled ->
+                        store.prefs.edit().putBoolean(LIVE_DOSES, enabled).apply()
+                        refresh()
+                    }
+                })
                 val allowed = getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
                 val settings = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                 val exists = settings.resolveActivity(packageManager) != null
                 line(when {
                     allowed -> "系统已允许实时更新。是否显示状态栏胶囊由系统决定。"
-                    exists -> "尚未允许实时更新，当前使用普通倒计时通知。"
-                    else -> "当前系统未提供实时更新入口，使用普通倒计时通知。"
+                    exists -> "尚未允许实时更新，当前使用普通待服通知。"
+                    else -> "当前系统未提供实时更新入口，使用普通待服通知。"
                 }, 13)
                 if (exists) button(if (allowed) "管理实时更新" else "允许实时更新") {
                     launchSettings(settings)
                 }
-            } else line("当前系统使用普通倒计时通知。", 13)
+            } else line("Android 16 以下使用普通待服通知。", 13)
+            liveTestButton()
         }
-        page.line("药记 2.6  ·  记录仅保存在这台设备上。", 13, muted, 12)
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        page.line("药记 $version  ·  记录仅保存在这台设备上。", 13, muted, 12)
     }
 }
