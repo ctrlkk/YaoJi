@@ -1,0 +1,76 @@
+# 药记 · SuiCan
+
+一款用 Kotlin 编写的离线 Android 服药提醒应用。无需注册，无网络权限，支持 Android 8.0 及以上版本。
+
+[下载最新 APK](https://github.com/ctrlkk/SuiCan/releases/latest) · [反馈问题](https://github.com/ctrlkk/SuiCan/issues) · [MIT 许可证](LICENSE)
+
+## 使用
+
+1. 在「计划」中添加药品，填写每次用量和备注，选择重复的星期和一个或多个提醒时间。
+2. 允许通知，在「设置 → 桌面小组件」选择卡片。上下滑动可查看当天其他安排。
+3. 暂时不方便时，点「稍后提醒」选择稍晚的时间。划掉通知后，桌面仍显示待服。实际服药后再点「已服」。
+4. 在「今日」可撤销当天的误操作，在「记录」查看近七天的已服记录。
+
+同一种药每天的多次提醒独立记录。推迟只影响当天这一次，不会改变后续计划。提醒时间以手机本地时间为准，跨日后显示新一天的安排。
+
+<p>
+  <img src="docs/screenshots/widgets.png" width="30%" alt="多种尺寸的桌面小组件">
+  <img src="docs/screenshots/background.png" width="30%" alt="后台运行保障页面">
+  <img src="docs/screenshots/background-dark.png" width="30%" alt="深色模式下的后台运行保障页面">
+</p>
+
+截图来自 Android 模拟器，展示 2.4–2.5 版本的界面。
+
+## 提醒与兼容性
+
+- **桌面小组件**：提供 2×1、2×2、3×2、4×2、4×3 五种预设。可显示的内容和按钮取决于桌面分配的空间。
+- **深色模式**：应用可跟随系统或手动切换。桌面小组件和通知跟随系统外观。
+- **后台运行**：通过 `AlarmManager` 安排非精确提醒，省电策略可能导致延迟。「设置 → 后台运行保障」可检查通知、电池优化并发送测试提醒。自启动与最近任务锁定需按机型手动确认。强行停止应用后请重新打开。
+- **实时通知**：在「稍后提醒」中主动开启倒计时。Android 16 及以上可请求系统实时更新，是否显示状态栏胶囊由系统决定。不支持时使用普通倒计时通知。「设置 → 实时通知 → 灵动岛测试」可进行 60 秒测试。
+
+药记只提供提醒和记录，不判断服药剂量、间隔或漏服后的处理方式。请遵循医嘱，重要用药建议另设备用提醒。
+
+## 数据与权限
+
+药品、计划和记录保存在应用私有的 `SharedPreferences` 中，没有云同步或导出功能。记录页展示近七天，较早的数据不会自动删除。清除应用数据或卸载会丢失本地记录。通知和桌面卡片可能显示药名、剂量和备注，请留意锁屏与桌面隐私设置。
+
+| 权限 | 用途 |
+| --- | --- |
+| `POST_NOTIFICATIONS` | 发送提醒与测试通知 |
+| `POST_PROMOTED_NOTIFICATIONS` | 请求系统提升倒计时通知的显示级别 |
+| `RECEIVE_BOOT_COMPLETED` | 重启后恢复提醒安排 |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | 用户主动选择后，打开系统电池优化豁免授权框 |
+
+## 本地构建
+
+使用 JDK 17 和 Android SDK 36，安装 Android SDK Build-Tools 36.0.0。将 `ANDROID_HOME` 指向 SDK 目录，或用 Android Studio 打开仓库根目录。项目使用 Gradle Wrapper，首次构建需要联网下载构建依赖。
+
+```bash
+# Linux / macOS
+./gradlew assembleDebug
+```
+
+```powershell
+# Windows
+.\gradlew.bat assembleDebug
+```
+
+调试包位于 `build/outputs/apk/debug/SuiCan-debug.apk`。`assembleRelease` 生成未签名的发布包。仓库不包含签名密钥，自行签名的构建无法直接覆盖官方发布包。请勿为安装调试版而卸载有重要记录的版本。
+
+## 代码结构
+
+项目使用单一 Android 应用模块，源码在 [`src/main/kotlin/app/suican`](src/main/kotlin/app/suican)。
+
+| 文件 | 职责 |
+| --- | --- |
+| `MainActivity.kt` | 今日、计划、记录、设置与通用界面组件 |
+| `Plans.kt` | 计划、按次记录、推迟与旧版数据迁移 |
+| `Reminder.kt` | 定时调度、通知、倒计时与广播处理 |
+| `Widget.kt`、`DoseList.kt` | 桌面卡片、滚动列表与单次操作 |
+| `BackgroundActivity.kt` | 权限状态、后台运行指引与通知测试 |
+
+提交问题时请附上 Android 版本、设备型号和复现步骤。截图请先遮挡个人用药信息。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。复制或分发时请保留版权声明和许可文本。

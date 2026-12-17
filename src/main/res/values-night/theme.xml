@@ -1,0 +1,25 @@
+<resources>
+    <color name="canvas">#101715</color>
+    <color name="surface">#1B2522</color>
+    <color name="ink">#E5F2EC</color>
+    <color name="muted">#ADC5BC</color>
+    <color name="accent">#80D6B9</color>
+    <color name="attention">#FFBA77</color>
+    <color name="on_accent">#073D32</color>
+    <color name="soft">#253E36</color>
+    <color name="widget_surface">#192C26</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+    </style>
+    <style name="AppDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/DialogMotion</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackground">@color/surface</item>
+    </style>
+</resources>

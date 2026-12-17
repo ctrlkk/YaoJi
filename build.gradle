@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application' version '9.3.2'
+}
+
+android {
+    namespace 'app.suican'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.suican'
+        minSdk 26
+        targetSdk 36
+        versionCode 8
+        versionName '2.6'
+    }
+}
