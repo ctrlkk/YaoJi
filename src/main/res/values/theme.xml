@@ -1,0 +1,29 @@
+<resources>
+    <color name="canvas">#F5F8F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#163932</color>
+    <color name="muted">#506E66</color>
+    <color name="accent">#126455</color>
+    <color name="attention">#A14D08</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="soft">#E2F1E9</color>
+    <color name="widget_surface">#EFF8F2</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+    </style>
+    <style name="AppDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/DialogMotion</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackground">@color/surface</item>
+    </style>
+    <style name="DialogMotion">
+        <item name="android:windowEnterAnimation">@anim/dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/dialog_out</item>
+    </style>
+</resources>

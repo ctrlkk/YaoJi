@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingHorizontal="10dp" android:gravity="center_vertical" android:background="@drawable/card">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/state" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="今日待服" android:textColor="@color/accent" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false" android:ellipsize="end"/>
+        <TextView android:id="@+id/medicine" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="药记" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:ellipsize="end"/>
+    </LinearLayout>
+    <TextView android:id="@+id/done" android:layout_width="58dp" android:layout_height="38dp" android:gravity="center"
+        android:visibility="gone" android:text="已服" android:background="@drawable/action" android:textColor="@color/on_accent" android:textSize="14sp"/>
+</LinearLayout>

@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application' version '9.3.2'
+}
+
+android {
+    namespace 'io.github.ctrlkk.yaoji'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.ctrlkk.yaoji'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+}

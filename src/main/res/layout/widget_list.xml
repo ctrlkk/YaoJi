@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/card" android:paddingHorizontal="10dp">
+    <TextView android:id="@+id/state" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="7dp" android:paddingBottom="3dp" android:gravity="center_vertical"
+        android:textSize="13sp" android:textStyle="bold" android:textColor="@color/accent"
+        android:maxLines="1" android:ellipsize="end"/>
+    <ListView android:id="@+id/doses" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="@color/soft" android:dividerHeight="1dp"
+        android:scrollbars="vertical" android:scrollbarStyle="outsideOverlay" android:paddingBottom="3dp"/>
+</LinearLayout>
