@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.animation.AnimatorInflater
 import android.animation.ValueAnimator

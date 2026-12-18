@@ -4,7 +4,7 @@
 
 [下载最新 APK](https://github.com/ctrlkk/SuiCan/releases/latest) · [反馈问题](https://github.com/ctrlkk/SuiCan/issues) · [MIT 许可证](LICENSE)
 
-项目从 `0.1.0` 重新编号。此版本的 Android 版本码为 9，高于旧版 `2.6` 的 8，可直接覆盖安装。请勿卸载旧版，以免丢失本地记录。
+应用包名：`io.github.ctrlkk.yaoji`。安装包文件名为 `YaoJi-版本号.apk`。
 
 ## 使用
 
@@ -21,7 +21,7 @@
   <img src="docs/screenshots/background-dark.png" width="30%" alt="深色模式下的后台运行保障页面">
 </p>
 
-截图来自 Android 模拟器，展示 2.4–2.5 版本的界面。
+截图来自 Android 模拟器。
 
 ## 提醒与兼容性
 
@@ -48,7 +48,7 @@
 | 权限 | 用途 |
 | --- | --- |
 | `POST_NOTIFICATIONS` | 发送提醒与测试通知 |
-| `POST_PROMOTED_NOTIFICATIONS` | 请求系统提升倒计时通知的显示级别 |
+| `POST_PROMOTED_NOTIFICATIONS` | 请求系统将待服提醒显示为实时通知 |
 | `RECEIVE_BOOT_COMPLETED` | 重启后恢复提醒安排 |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | 用户主动选择后，打开系统电池优化豁免授权框 |
 
@@ -70,12 +70,12 @@
 
 ## 代码结构
 
-项目使用单一 Android 应用模块，源码在 [`src/main/kotlin/app/suican`](src/main/kotlin/app/suican)。
+项目使用单一 Android 应用模块，源码在 [`src/main/kotlin/io/github/ctrlkk/yaoji`](src/main/kotlin/io/github/ctrlkk/yaoji)。
 
 | 文件 | 职责 |
 | --- | --- |
 | `MainActivity.kt` | 今日、计划、记录、设置与通用界面组件 |
-| `Plans.kt` | 计划、按次记录、推迟与旧版数据迁移 |
+| `Plans.kt` | 服药计划、按次记录与推迟 |
 | `Reminder.kt` | 定时调度、通知、倒计时与广播处理 |
 | `Widget.kt`、`DoseList.kt` | 桌面卡片、滚动列表与单次操作 |
 | `BackgroundActivity.kt` | 权限状态、后台运行指引与通知测试 |

@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.content.Context
 import org.json.JSONArray
@@ -45,32 +45,6 @@ data class Entry(val date: LocalDate, val plan: Plan, val slot: Slot, val taken:
 
 class Plans(context: Context) {
     val prefs = context.getSharedPreferences("daily", Context.MODE_PRIVATE)
-    init {
-        if (!prefs.contains("plans")) migrate()
-    }
-    private fun migrate() {
-        val edit = prefs.edit()
-        val plans = JSONArray()
-        if (prefs.contains("name")) {
-            val slot = Slot(prefs.getString("time", null) ?: "12:00")
-            val plan = Plan(prefs.getString("name", null).orEmpty(), prefs.getString("dose", null).orEmpty(),
-                "", listOf(slot), enabled = prefs.getBoolean("enabled", false))
-            plans.put(plan.json())
-            val datePattern = Regex("""\d{4}-\d{2}-\d{2}""")
-            for ((key, value) in prefs.all) {
-                if (datePattern.matches(key) && value is String) {
-                    edit.putString("taken/$key/${slot.key}", value)
-                    edit.putString("label/$key/${slot.key}", "${slot.time}  ${plan.label}")
-                }
-            }
-            val today = LocalDate.now().toString()
-            if (prefs.getString("laterDay", null) == today)
-                edit.putString("later/$today/${slot.key}", prefs.getString("later", null))
-            if (prefs.getString("sent", null) == "${today}T${slot.time}")
-                edit.putString("sent/$today/${slot.key}", slot.time)
-        }
-        edit.putString("plans", plans.toString()).apply()
-    }
     fun all() = JSONArray(prefs.getString("plans", "[]")).read { p ->
         val days = p.getJSONArray("days")
         Plan(p.getString("name"), p.getString("dose"), p.getString("note"),

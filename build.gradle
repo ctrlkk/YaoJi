@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace 'app.suican'
+    namespace 'io.github.ctrlkk.yaoji'
     compileSdk 36
     defaultConfig {
-        applicationId 'app.suican'
+        applicationId 'io.github.ctrlkk.yaoji'
         minSdk 26
         targetSdk 36
-        versionCode 9
+        versionCode 1
         versionName '0.1.0'
     }
 }

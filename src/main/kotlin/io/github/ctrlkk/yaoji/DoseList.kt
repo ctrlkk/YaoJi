@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -31,7 +31,7 @@ internal fun doseList(c: Context, id: Int, entries: List<Entry>, w: Int, h: Int)
     val title = if (remaining == 0) status else "今日$status"
     views.setTextViewText(R.id.state, if (w >= 200 * scale) "$title  ·  上下滑动" else "$status  ↕")
     views.setOnClickPendingIntent(R.id.state, c.openApp())
-    val template = Intent(c, WidgetAction::class.java).setData(Uri.parse("suican://list/$id"))
+    val template = Intent(c, WidgetAction::class.java).setData(Uri.parse("yaoji://list/$id"))
     val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
     views.setPendingIntentTemplate(R.id.doses, PendingIntent.getActivity(c, id, template,
         PendingIntent.FLAG_UPDATE_CURRENT or mutable))
@@ -42,7 +42,7 @@ internal fun doseList(c: Context, id: Int, entries: List<Entry>, w: Int, h: Int)
         }
         views.setRemoteAdapter(R.id.doses, items.build())
     } else {
-        val service = Intent(c, DoseService::class.java).setData(Uri.parse("suican://rows/$id/$mode"))
+        val service = Intent(c, DoseService::class.java).setData(Uri.parse("yaoji://rows/$id/$mode"))
         views.setRemoteAdapter(R.id.doses, service)
     }
     return views

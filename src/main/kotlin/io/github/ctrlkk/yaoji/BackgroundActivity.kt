@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.app.ActivityManager
 import android.app.Notification

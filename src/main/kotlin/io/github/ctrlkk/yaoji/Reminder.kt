@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.app.*
 import android.content.*
@@ -17,7 +17,7 @@ internal fun Context.openApp(): PendingIntent =
 
 internal fun Context.command(type: String, key: String = ""): PendingIntent {
     val intent = Intent(this, Reminder::class.java).setAction(type)
-        .setData(Uri.parse("suican://entry/$key")).putExtra("key", key)
+        .setData(Uri.parse("yaoji://entry/$key")).putExtra("key", key)
     return PendingIntent.getBroadcast(this, 0, intent, FLAGS)
 }
 
@@ -43,7 +43,7 @@ private fun Context.doseNotification(title: String, text: String, live: Boolean,
 
 private fun Context.doseAction(key: String, snooze: Boolean): PendingIntent {
     val i = Intent(this, MainActivity::class.java)
-        .setData(Uri.parse("suican://${if (snooze) "snooze" else "view"}/$key"))
+        .setData(Uri.parse("yaoji://${if (snooze) "snooze" else "view"}/$key"))
         .putExtra(if (snooze) "snooze" else "focusEntry", key)
     return PendingIntent.getActivity(this, 0, i, FLAGS)
 }
@@ -86,9 +86,8 @@ fun Context.refresh() {
         val old = active[key]?.notification
         if (old != null && old.extras.getString(Notification.EXTRA_TITLE) == title &&
             old.extras.getString(Notification.EXTRA_TEXT) == text &&
-            old.extras.getBoolean(REQUEST_PROMOTION) == pin && old.extras.getBoolean("app.suican.dose")) continue
+            old.extras.getBoolean(REQUEST_PROMOTION) == pin) continue
         val builder = doseNotification(title, text, pin, tracked.size, midnight)
-            .addExtras(Bundle().apply { putBoolean("app.suican.dose", true) })
             .setContentIntent(doseAction(key, false))
             .addAction(Notification.Action.Builder(null, "已服", command("done", key)).build())
             .addAction(Notification.Action.Builder(null, "稍后提醒", doseAction(key, true)).build())

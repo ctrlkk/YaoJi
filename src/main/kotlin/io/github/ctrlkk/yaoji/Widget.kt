@@ -1,4 +1,4 @@
-package app.suican
+package io.github.ctrlkk.yaoji
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -103,7 +103,7 @@ open class Widget : AppWidgetProvider() {
             if (first != null) {
                 views.setTextViewText(R.id.later, if (narrow) "稍后" else "稍后提醒")
                 val intent = Intent(c, MainActivity::class.java)
-                    .setData(Uri.parse("suican://snooze/${first.key}")).putExtra("snooze", first.key)
+                    .setData(Uri.parse("yaoji://snooze/${first.key}")).putExtra("snooze", first.key)
                 views.setOnClickPendingIntent(R.id.later, PendingIntent.getActivity(c, 0, intent,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             }
