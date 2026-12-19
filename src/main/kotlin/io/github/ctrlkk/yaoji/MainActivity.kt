@@ -16,8 +16,7 @@ import android.text.InputFilter
 import android.view.*
 import android.widget.*
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
 abstract class AppScreen : Activity() {
@@ -99,16 +98,16 @@ abstract class AppScreen : Activity() {
     protected fun card() = column(16).also { it.rounded(getColor(R.color.surface)); page.put(it, 12) }
 
     protected fun LinearLayout.liveTestButton() {
-        button("灵动岛测试") { testLiveUpdate() }
+        button(getString(R.string.live_test)) { testLiveUpdate() }
     }
 
     private fun testLiveUpdate() {
         val nm = getSystemService(NotificationManager::class.java)
         val blocked = !canNotify()
-        val builder = AlertDialog.Builder(this).setTitle("灵动岛测试")
+        val builder = AlertDialog.Builder(this).setTitle(getString(R.string.live_test))
         if (blocked) {
-            builder.setMessage("请先允许药记发送通知，并开启「服药提醒」，再返回测试。")
-                .setNegativeButton("取消", null).setPositiveButton("通知设置") { _, _ ->
+            builder.setMessage(getString(R.string.test_permission))
+                .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.notification_settings)) { _, _ ->
                     val intent = if (nm.areNotificationsEnabled())
                         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
                     else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -126,13 +125,13 @@ abstract class AppScreen : Activity() {
             try {
                 startLiveTest()
             } catch (_: SecurityException) {
-                Toast.makeText(this, "无法发送测试，请检查通知权限", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.test_failed), Toast.LENGTH_LONG).show()
                 return
             }
         }
-        val dialog = builder.setMessage("正在检查系统通知状态…")
-            .setNegativeButton("关闭窗口", null)
-            .setPositiveButton("结束测试") { _, _ -> nm.cancel(LIVE_TEST_ID) }.show()
+        val dialog = builder.setMessage(getString(R.string.checking))
+            .setNegativeButton(getString(R.string.close), null)
+            .setPositiveButton(getString(R.string.stop_test)) { _, _ -> nm.cancel(LIVE_TEST_ID) }.show()
         val handler = Handler(Looper.getMainLooper())
         var seen = running
         var attempts = 0
@@ -145,21 +144,21 @@ abstract class AppScreen : Activity() {
                         handler.postDelayed(this, 400)
                         return
                     }
-                    dialog.setMessage(if (seen) "测试已结束，服药计划和记录未改变。" else "未检测到测试通知，请检查系统通知设置。")
+                    dialog.setMessage(if (seen) getString(R.string.test_ended) else getString(R.string.test_missing))
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).visibility = View.GONE
                     return
                 }
                 seen = true
                 val seconds = ((test.`when` + 60_000L - System.currentTimeMillis() + 999) / 1000).coerceIn(0L, 60L)
                 val status = when {
-                    Build.VERSION.SDK_INT < 36 -> "当前系统低于 Android 16，仅显示普通待服通知。"
+                    Build.VERSION.SDK_INT < 36 -> getString(R.string.live_legacy)
                     test.flags and Notification.FLAG_PROMOTED_ONGOING != 0 ->
-                        "系统已提升为实时通知。请回到桌面查看状态栏，具体样式由手机系统决定。"
+                        getString(R.string.live_promoted)
                     !nm.canPostPromotedNotifications() ->
-                        "系统未开放或未允许实时更新，当前为普通待服通知。"
-                    else -> "已请求实时更新，系统暂未提升。可回到桌面查看实际效果。"
+                        getString(R.string.live_denied)
+                    else -> getString(R.string.live_requested)
                 }
-                dialog.setMessage("$status\n\n模拟待服通知将在 $seconds 秒后移除，不会记录服药。")
+                dialog.setMessage(getString(R.string.test_remaining, status, seconds))
                 if (seconds == 0L) nm.cancel(LIVE_TEST_ID)
                 handler.postDelayed(this, 1000)
             }
@@ -234,10 +233,10 @@ class MainActivity : AppScreen() {
         }
         page.removeAllViews()
         val today = LocalDate.now()
-        page.line("药记", 29, ink)
-        page.line(today.format(DateTimeFormatter.ofPattern("M月d日  EEEE", Locale.CHINA)))
+        page.line(getString(R.string.app_name), 29, ink)
+        page.line(displayDate(today, "MMMMdEEEE"))
         val tabs = page.row()
-        listOf("今日", "计划", "记录", "设置").forEachIndexed { i, title ->
+        listOf(getString(R.string.today), getString(R.string.plans), getString(R.string.history), getString(R.string.settings)).forEachIndexed { i, title ->
             tabs.button(title, tab == i) {
                 val move = i.compareTo(tab)
                 if (move == 0) {
@@ -251,37 +250,37 @@ class MainActivity : AppScreen() {
         }
         val plans = store.all()
         if (tab == 0 && plans.any { it.enabled } && !canNotify())
-            page.button("通知未开启  ·  前往设置", true) { notificationSettings() }
+            page.button(getString(R.string.notifications_off), true) { notificationSettings() }
         when (tab) {
             0 -> {
                 val entries = store.entries(today)
                 val count = entries.count { it.taken != null }
                 if (entries.isEmpty()) {
                     card().apply {
-                        line(if (plans.isEmpty()) "添加第一种药" else "今天没有服药安排", 21, ink)
-                        line("可以设置多个提醒时间，也可以只选每周的某几天。")
+                        line(if (plans.isEmpty()) getString(R.string.first_plan) else getString(R.string.no_doses), 21, ink)
+                        line(getString(R.string.plan_hint))
                     }
                 } else {
-                    page.line("今日已服 $count / ${entries.size} 次", 18, ink, 18)
+                    page.line(getString(R.string.progress_today, count, entries.size), 18, ink, 18)
                     entries.forEach { doseCard(it) }
                 }
-                page.button("＋  添加药品", plans.isEmpty()) { edit(null) }
+                page.button(getString(R.string.add_button), plans.isEmpty()) { edit(null) }
             }
             1 -> {
-                page.button("＋  添加药品", true) { edit(null) }
+                page.button(getString(R.string.add_button), true) { edit(null) }
                 plans.forEach { p ->
                     card().apply {
                         tag = p.key
                         line(p.name, 21, ink)
-                        line((if (p.enabled) "" else "已暂停  ·  ") + p.repeatText, 15, green)
+                        line((if (p.enabled) "" else getString(R.string.paused)) + p.repeatText(context), 15, green)
                         line(p.slots.joinToString("   ") { it.time }, 18, ink)
                         val details = listOf(p.dose, p.note).filter { it.isNotBlank() }
                         if (details.isNotEmpty()) line(details.joinToString("  ·  "))
                         row().apply {
-                            button("编辑") { edit(p) }
-                            button(if (p.enabled) "暂停" else "恢复") { save(p.copy(enabled = !p.enabled)) }
-                            button("删除") {
-                                confirm("删除「${p.name}」的提醒？已服记录会保留。", "删除") {
+                            button(getString(R.string.edit)) { edit(p) }
+                            button(if (p.enabled) getString(R.string.pause) else getString(R.string.resume)) { save(p.copy(enabled = !p.enabled)) }
+                            button(getString(R.string.delete)) {
+                                confirm(getString(R.string.delete_message, p.name), getString(R.string.delete)) {
                                     store.save(store.all().filterNot { it.key == p.key })
                                     refresh()
                                 }
@@ -291,22 +290,22 @@ class MainActivity : AppScreen() {
                 }
             }
             2 -> {
-                page.line("近七天已服记录", 18, ink, 16)
+                page.line(getString(R.string.history_title), 18, ink, 16)
                 val data = store.prefs.all
                 for (n in 0..6) {
                     val date = today.minusDays(n.toLong())
                     val records = data.filterKeys { it.startsWith("taken/$date/") }.toList().sortedBy { it.second.toString() }
                     card().apply {
                         val day = when (n) {
-                            0 -> "今天"
-                            1 -> "昨天"
-                            else -> "周${weekdays[date.dayOfWeek.value-1]}"
+                            0 -> getString(R.string.today_label)
+                            1 -> getString(R.string.yesterday)
+                            else -> weekday(date.dayOfWeek.value)
                         }
-                        line("${date.monthValue}月${date.dayOfMonth}日  $day", 16, green, 0)
-                        if (records.isEmpty()) line("暂无记录")
+                        line("${displayDate(date, "MMMd")}  $day", 16, green, 0)
+                        if (records.isEmpty()) line(getString(R.string.empty_history))
                         for ((k, at) in records) {
                             val label = data["label/${k.removePrefix("taken/")}"]
-                            line("$at 已服  ·  计划 $label", 15, ink)
+                            line(getString(R.string.history_entry, at, label), 15, ink)
                         }
                     }
                 }
@@ -337,53 +336,53 @@ class MainActivity : AppScreen() {
     private fun doseCard(item: Entry) {
         card().apply {
             tag = item.key
-            line(item.caption, 16, green, 0)
+            line(item.caption(context), 16, green, 0)
             line(item.plan.name, 22, ink)
             val details = listOf(item.plan.dose, item.plan.note).filter { it.isNotBlank() }
             if (details.isNotEmpty()) line(details.joinToString("  ·  "))
             if (store.prefs.contains("timer/${item.key}")) {
-                button("结束倒计时，保留 ${item.due} 提醒") {
+                button(getString(R.string.keep_reminder, item.due)) {
                     store.prefs.edit().remove("timer/${item.key}").apply()
                     refresh()
                 }
             }
-            if (item.taken != null) button("撤销记录") {
-                confirm("撤销「${item.plan.name}」${item.taken} 的记录？", "撤销") { record(item.key, "undo") }
+            if (item.taken != null) button(getString(R.string.undo_record)) {
+                confirm(getString(R.string.undo_message, item.plan.name, item.taken), getString(R.string.undo)) { record(item.key, "undo") }
             } else row().apply {
-                button("稍后提醒") { snooze(item) }
-                button("✓  已服", true) { record(item.key, "done") }
+                button(getString(R.string.snooze)) { snooze(item) }
+                button(getString(R.string.mark_taken), true) { record(item.key, "done") }
             }
         }
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     private fun confirm(message: String, action: String, callback: () -> Unit) {
-        AlertDialog.Builder(this).setMessage(message).setNegativeButton("取消", null)
+        AlertDialog.Builder(this).setMessage(message).setNegativeButton(getString(R.string.cancel), null)
             .setPositiveButton(action) { _, _ -> callback() }.show()
     }
     private fun snooze(item: Entry) {
         val now = LocalTime.now().withSecond(0).withNano(0)
         val base = maxOf(LocalTime.parse(item.due), now)
-        if (base == LocalTime.of(23,59)) return toast("今天没有更晚的时间了")
-        val choices = listOf("推迟10分钟" to base.plusMinutes(10), "推迟30分钟" to base.plusMinutes(30),
-            "推迟1小时" to base.plusHours(1), "午餐时" to LocalTime.NOON, "晚餐时" to LocalTime.of(18,30))
+        if (base == LocalTime.of(23,59)) return toast(getString(R.string.no_time))
+        val choices = listOf(getString(R.string.ten_minutes) to base.plusMinutes(10), getString(R.string.thirty_minutes) to base.plusMinutes(30),
+            getString(R.string.one_hour) to base.plusHours(1), getString(R.string.lunch) to LocalTime.NOON, getString(R.string.dinner) to LocalTime.of(18,30))
             .filter { it.second > base }.sortedBy { it.second }
         val content = column(14)
         val timer = CheckBox(this).apply {
-            text = "在通知栏显示普通倒计时"
+            text = getString(R.string.show_timer)
             isEnabled = timerNotificationsEnabled()
             isChecked = isEnabled && store.prefs.contains("timer/${item.key}")
         }
         content.put(timer)
-        if (!timer.isEnabled) content.line("请先在通知设置中开启服药提醒和倒计时", 13)
-        val dialog = AlertDialog.Builder(this).setTitle("仅推迟本次 · ${item.plan.name}")
-            .setView(ScrollView(this).apply { addView(content) }).setNegativeButton("取消", null).create()
+        if (!timer.isEnabled) content.line(getString(R.string.timer_permission), 13)
+        val dialog = AlertDialog.Builder(this).setTitle(getString(R.string.snooze_title, item.plan.name))
+            .setView(ScrollView(this).apply { addView(content) }).setNegativeButton(getString(R.string.cancel), null).create()
         fun select(time: LocalTime) {
             record(item.key, if (timer.isChecked) "timer" else "later", time)
             dialog.dismiss()
         }
         for ((title, time) in choices) content.button("$title　${time.format(hm)}") { select(time) }
-        content.button("自定义时间") {
+        content.button(getString(R.string.custom_time)) {
             pick(choices.firstOrNull()?.second ?: LocalTime.of(23,59), ::select)
         }
         dialog.show()
@@ -400,20 +399,20 @@ class MainActivity : AppScreen() {
             wheels.put(this)
         }
         val hour = wheel(23, time.hour)
-        wheels.line("时", 16)
+        wheels.line(getString(R.string.hour), 16)
         val minute = wheel(59, time.minute)
-        wheels.line("分", 16)
+        wheels.line(getString(R.string.minute), 16)
         content.row().apply {
-            for ((label, t) in listOf("早上" to "08:00", "中午" to "12:00", "晚上" to "18:30")) {
+            for ((label, t) in listOf(getString(R.string.morning) to "08:00", getString(R.string.noon) to "12:00", getString(R.string.evening) to "18:30")) {
                 button("$label\n$t") {
                     hour.value = LocalTime.parse(t).hour
                     minute.value = LocalTime.parse(t).minute
                 }
             }
         }
-        AlertDialog.Builder(this).setTitle("选择时间").setView(ScrollView(this).apply { addView(content) })
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确定") { _, _ -> result(LocalTime.of(hour.value, minute.value)) }.show()
+        AlertDialog.Builder(this).setTitle(getString(R.string.pick_time)).setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.ok)) { _, _ -> result(LocalTime.of(hour.value, minute.value)) }.show()
     }
     private fun save(p: Plan) {
         val list = store.all().toMutableList()
@@ -434,16 +433,16 @@ class MainActivity : AppScreen() {
             setText(value)
             box.put(this)
         }
-        val name = input("药品名称", old?.name)
-        val dose = input("每次用量（选填）", old?.dose)
-        val note = input("备注（选填）", old?.note)
+        val name = input(getString(R.string.medicine_name), old?.name)
+        val dose = input(getString(R.string.dose), old?.dose)
+        val note = input(getString(R.string.note), old?.note)
         val days = (old?.days ?: (1..7).toSet()).toMutableSet()
-        box.line("重复  ·  绿色为选中", 14, muted, 12)
+        box.line(getString(R.string.repeat_hint), 14, muted, 12)
         val presets = box.row()
         val week = box.row()
         val updateDays = mutableListOf<() -> Unit>()
         for (day in 1..7) {
-            val chip = week.line(weekdays[day-1].toString(), 15, green)
+            val chip = week.line(weekday(day, TextStyle.NARROW), 15, green)
             fun style() {
                 chip.isSelected = day in days
                 chip.rounded(if (chip.isSelected) green else pale)
@@ -452,7 +451,7 @@ class MainActivity : AppScreen() {
             chip.gravity = Gravity.CENTER
             chip.minHeight = dp(44)
             chip.pressFeedback()
-            chip.contentDescription = "周${weekdays[day-1]}"
+            chip.contentDescription = weekday(day, TextStyle.FULL)
             chip.setOnClickListener {
                 if (!days.add(day)) days.remove(day)
                 style()
@@ -460,7 +459,7 @@ class MainActivity : AppScreen() {
             updateDays.add(::style)
             style()
         }
-        for ((title, range) in listOf("每天" to 1..7, "周一至五" to 1..5, "周末" to 6..7)) {
+        for ((title, range) in listOf(getString(R.string.daily) to 1..7, getString(R.string.workdays) to 1..5, getString(R.string.weekends) to 6..7)) {
             presets.button(title) {
                 days.clear()
                 days.addAll(range)
@@ -468,7 +467,7 @@ class MainActivity : AppScreen() {
             }
         }
         val slots = (old?.slots ?: listOf(Slot("08:00"))).toMutableList()
-        box.line("提醒时间  ·  点击时间修改", 14, muted, 12)
+        box.line(getString(R.string.time_hint), 14, muted, 12)
         val times = column(0)
         box.put(times)
         fun showTimes() {
@@ -480,35 +479,35 @@ class MainActivity : AppScreen() {
                     button(slot.time) {
                         pick(LocalTime.parse(slot.time)) { t ->
                             val value = t.format(hm)
-                            if (slots.any { it != slot && it.time == value }) toast("时间已存在")
+                            if (slots.any { it != slot && it.time == value }) toast(getString(R.string.duplicate_time))
                             else {
                                 slots[slots.indexOf(slot)] = slot.copy(time = value)
                                 showTimes()
                             }
                         }
                     }
-                    if (slots.size > 1) button("移除") { slots.remove(slot); showTimes() }
+                    if (slots.size > 1) button(getString(R.string.remove)) { slots.remove(slot); showTimes() }
                 }
             }
         }
         showTimes()
-        box.button("＋  添加时间") {
+        box.button(getString(R.string.add_time)) {
             pick(LocalTime.parse(slots.last().time).plusHours(4)) { t ->
-                if (slots.any { it.time == t.format(hm) }) toast("时间已存在")
+                if (slots.any { it.time == t.format(hm) }) toast(getString(R.string.duplicate_time))
                 else { slots.add(Slot(t.format(hm))); showTimes() }
             }
         }
-        box.line("从今天开始生效，已过的时间也会列为待服。", 13)
+        box.line(getString(R.string.effective_today), 13)
         val form = ScrollView(this).apply { addView(box) }
-        val dialog = AlertDialog.Builder(this).setTitle(if (old == null) "添加药品" else "编辑药品")
-            .setView(form).setPositiveButton("保存", null).setNegativeButton("取消", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle(if (old == null) getString(R.string.add_plan) else getString(R.string.edit_plan))
+            .setView(form).setPositiveButton(getString(R.string.save), null).setNegativeButton(getString(R.string.cancel), null).create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val title = name.text.toString().trim()
             when {
-                title.isEmpty() -> name.error = "请输入药品名称"
-                days.isEmpty() -> toast("请至少选择一天")
+                title.isEmpty() -> name.error = getString(R.string.name_required)
+                days.isEmpty() -> toast(getString(R.string.day_required))
                 else -> {
                     dialog.dismiss()
                     save(Plan(title, dose.text.toString().trim(), note.text.toString().trim(),
@@ -529,11 +528,11 @@ class MainActivity : AppScreen() {
 
     private fun settingsPage() {
         card().apply {
-            line("应用外观", 19, ink)
+            line(getString(R.string.appearance), 19, ink)
             val current = store.prefs.getInt("appearance", 0)
             row().apply {
-                val modes = listOf("跟随系统" to 0, "浅色" to Configuration.UI_MODE_NIGHT_NO,
-                    "深色" to Configuration.UI_MODE_NIGHT_YES)
+                val modes = listOf(getString(R.string.system) to 0, getString(R.string.light) to Configuration.UI_MODE_NIGHT_NO,
+                    getString(R.string.dark) to Configuration.UI_MODE_NIGHT_YES)
                 for ((title, mode) in modes) {
                     button(title, mode == current) {
                         if (mode != current) {
@@ -543,34 +542,37 @@ class MainActivity : AppScreen() {
                     }.isSelected = mode == current
                 }
             }
-            line("桌面小组件和通知跟随系统外观。", 13)
+            line(getString(R.string.theme_hint), 13)
+            if (Build.VERSION.SDK_INT >= 33) button(getString(R.string.language)) {
+                launchSettings(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:$packageName")))
+            }
         }
         card().apply {
-            line("桌面小组件", 19, ink)
-            line("上下滑动查看今天的用药，点药名查看详情。每行的「稍后」和「已服」只对该次生效。卡片太小时可长按放大。")
-            button("添加桌面小组件") {
-                AlertDialog.Builder(this@MainActivity).setTitle("选择卡片尺寸")
-                    .setItems(Widget.presets.map { it.title }.toTypedArray()) { _, index ->
+            line(getString(R.string.widgets), 19, ink)
+            line(getString(R.string.widget_hint))
+            button(getString(R.string.add_widget)) {
+                AlertDialog.Builder(this@MainActivity).setTitle(getString(R.string.widget_size))
+                    .setItems(Widget.presets.map { getString(it.title) }.toTypedArray()) { _, index ->
                         val manager = getSystemService(AppWidgetManager::class.java)
                         val component = ComponentName(this@MainActivity, Widget.presets[index].provider)
                         if (!manager.isRequestPinAppWidgetSupported ||
                             !manager.requestPinAppWidget(component, null, null))
-                            toast("长按桌面空白处 → 小组件 → 药记")
-                    }.setNegativeButton("取消", null).show()
+                            toast(getString(R.string.widget_fallback))
+                    }.setNegativeButton(getString(R.string.cancel), null).show()
             }
         }
         card().apply {
-            line("通知与后台运行", 19, ink)
-            line("检查通知和省电限制，了解如何允许自启动，也可以发送测试提醒。")
-            button(if (canNotify()) "通知与声音" else "开启通知") { notificationSettings() }
-            button("后台运行保障") { startActivity(Intent(this@MainActivity, BackgroundActivity::class.java)) }
+            line(getString(R.string.background_title), 19, ink)
+            line(getString(R.string.background_hint))
+            button(if (canNotify()) getString(R.string.sounds) else getString(R.string.enable_notifications)) { notificationSettings() }
+            button(getString(R.string.background)) { startActivity(Intent(this@MainActivity, BackgroundActivity::class.java)) }
         }
         card().apply {
-            line("灵动岛 · 待服提醒", 19, ink)
-            line("到点后显示「待服」，展开可点「已服」或「稍后提醒」。多次到点时优先显示最早的一次。推迟期间的倒计时只在通知栏显示。")
+            line(getString(R.string.live_title), 19, ink)
+            line(getString(R.string.live_hint))
             if (Build.VERSION.SDK_INT >= 36) {
                 put(Switch(this@MainActivity).apply {
-                    text = "到点请求实时提醒"
+                    text = getString(R.string.live_switch)
                     minHeight = dp(48)
                     isChecked = store.prefs.getBoolean(LIVE_DOSES, true)
                     setOnCheckedChangeListener { _, enabled ->
@@ -583,17 +585,17 @@ class MainActivity : AppScreen() {
                     .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                 val exists = settings.resolveActivity(packageManager) != null
                 line(when {
-                    allowed -> "系统已允许实时更新。是否显示状态栏胶囊由系统决定。"
-                    exists -> "尚未允许实时更新，当前使用普通待服通知。"
-                    else -> "当前系统未提供实时更新入口，使用普通待服通知。"
+                    allowed -> getString(R.string.live_enabled)
+                    exists -> getString(R.string.live_disabled)
+                    else -> getString(R.string.live_unavailable)
                 }, 13)
-                if (exists) button(if (allowed) "管理实时更新" else "允许实时更新") {
+                if (exists) button(if (allowed) getString(R.string.manage_live) else getString(R.string.allow_live)) {
                     launchSettings(settings)
                 }
-            } else line("Android 16 以下使用普通待服通知。", 13)
+            } else line(getString(R.string.live_unsupported), 13)
             liveTestButton()
         }
         val version = packageManager.getPackageInfo(packageName, 0).versionName
-        page.line("药记 $version  ·  记录仅保存在这台设备上。", 13, muted, 12)
+        page.line(getString(R.string.version_info, version), 13, muted, 12)
     }
 }

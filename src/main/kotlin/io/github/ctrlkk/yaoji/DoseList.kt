@@ -25,11 +25,11 @@ internal fun doseList(c: Context, id: Int, entries: List<Entry>, w: Int, h: Int)
     }
     val header = h >= 131 * scale
     val remaining = entries.count { it.taken == null }
-    val status = if (remaining == 0) "今日已服完" else "待服 $remaining 次"
+    val status = if (remaining == 0) c.getString(R.string.all_taken) else c.getString(R.string.remaining, remaining)
     val views = RemoteViews(c.packageName, R.layout.widget_list)
     views.setViewVisibility(R.id.state, if (header) View.VISIBLE else View.GONE)
-    val title = if (remaining == 0) status else "今日$status"
-    views.setTextViewText(R.id.state, if (w >= 200 * scale) "$title  ·  上下滑动" else "$status  ↕")
+    val title = if (remaining == 0) status else c.getString(R.string.today_remaining, status)
+    views.setTextViewText(R.id.state, if (w >= 200 * scale) c.getString(R.string.scroll_hint, title) else "$status  ↕")
     views.setOnClickPendingIntent(R.id.state, c.openApp())
     val template = Intent(c, WidgetAction::class.java).setData(Uri.parse("yaoji://list/$id"))
     val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
@@ -57,14 +57,17 @@ private fun doseRow(c: Context, entries: List<Entry>, index: Int, mode: String):
     val views = RemoteViews(c.packageName, R.layout.dose_row)
     val details = listOf(item.plan.dose, item.plan.note).filter(String::isNotBlank).joinToString(" · ")
     val state = when {
-        item.taken != null -> "${item.slot.time} · ${item.taken} 已服"
+        item.taken != null -> c.getString(R.string.row_taken, item.slot.time, item.taken)
         item.later != null -> "${item.slot.time} → ${item.due}"
-        else -> "${item.due} 待服"
+        else -> c.getString(R.string.row_due, item.due)
     }
     val position = if (mode == "wide" || (item.taken == null && item.later == null))
         "  ${index + 1}/${entries.size}" else ""
     views.setTextViewText(R.id.time, state + position)
-    views.setContentDescription(R.id.details, "${item.plan.label}，${item.caption}，查看详情")
+    views.setContentDescription(R.id.details, c.getString(R.string.view_details, item.plan.label, item.caption(c)))
+    // The launcher may use a different language from the app.
+    for (id in listOf(R.id.side_done, R.id.done)) views.setTextViewText(id, c.getString(R.string.taken))
+    for (id in listOf(R.id.side_later, R.id.later)) views.setTextViewText(id, c.getString(R.string.later))
     views.setTextViewText(R.id.medicine, if (compact) item.plan.label else item.plan.name)
     views.setTextViewText(R.id.note, details)
     fun show(id: Int, visible: Boolean) = views.setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)

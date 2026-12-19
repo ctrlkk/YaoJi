@@ -35,7 +35,7 @@ private fun Context.doseNotification(title: String, text: String, live: Boolean,
     if (live && Build.VERSION.SDK_INT >= 36) {
         // The system owns the chip. Keep the medicine name out of its compact text.
         builder.setOngoing(true).setShowWhen(false)
-            .setShortCriticalText(if (count == 1) "待服" else "待服${count}次")
+            .setShortCriticalText(if (count == 1) getString(R.string.due) else getString(R.string.due_count, count))
             .addExtras(Bundle().apply { putBoolean(REQUEST_PROMOTION, true) })
     }
     return builder
@@ -63,7 +63,8 @@ fun Context.refresh() {
     val due = pending.filter { it.due <= now.format(hm) }
     val midnight = date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val nm = getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel(CHANNEL, "服药提醒", NotificationManager.IMPORTANCE_DEFAULT))
+    nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_DEFAULT))
+    nm.createNotificationChannel(NotificationChannel(TIMER_CHANNEL, getString(R.string.timer_channel), NotificationManager.IMPORTANCE_LOW))
     syncCountdowns(store, pending, now)
     val active = nm.activeNotifications.filter { it.id == 1 }.associateBy { it.tag }
     for (tag in active.keys) {
@@ -79,9 +80,9 @@ fun Context.refresh() {
     if (canNotify()) for (entry in visible) {
         val key = entry.key
         val pin = entry == tracked.firstOrNull()
-        val title = "${entry.plan.name} · ${entry.due} 待服"
+        val title = getString(R.string.due_title, entry.plan.name, entry.due)
         val text = listOf(entry.plan.dose, entry.plan.note,
-            if (pin && tracked.size > 1) "另有 ${tracked.size - 1} 次待服" else "")
+            if (pin && tracked.size > 1) getString(R.string.other_due, tracked.size - 1) else "")
             .filter { it.isNotBlank() }.joinToString(" · ")
         val old = active[key]?.notification
         if (old != null && old.extras.getString(Notification.EXTRA_TITLE) == title &&
@@ -89,10 +90,10 @@ fun Context.refresh() {
             old.extras.getBoolean(REQUEST_PROMOTION) == pin) continue
         val builder = doseNotification(title, text, pin, tracked.size, midnight)
             .setContentIntent(doseAction(key, false))
-            .addAction(Notification.Action.Builder(null, "已服", command("done", key)).build())
-            .addAction(Notification.Action.Builder(null, "稍后提醒", doseAction(key, true)).build())
-        if (pin) builder.addAction(Notification.Action.Builder(null, "取消置顶", command("unpin", key)).build())
-        else builder.addAction(Notification.Action.Builder(null, "推迟 1 小时", command("later", key)).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.taken), command("done", key)).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.snooze), doseAction(key, true)).build())
+        if (pin) builder.addAction(Notification.Action.Builder(null, getString(R.string.unpin), command("unpin", key)).build())
+        else builder.addAction(Notification.Action.Builder(null, getString(R.string.snooze_hour), command("later", key)).build())
         nm.notify(key, 1, builder.build())
         edit.putString("sent/$key", entry.due)
     }
@@ -131,23 +132,21 @@ private fun Context.syncCountdowns(store: Plans, pending: List<Entry>, now: Loca
         val end = item.date.atTime(LocalTime.parse(item.due)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val remaining = end - System.currentTimeMillis()
         if (remaining <= 0) continue
-        val title = "${item.plan.name} · ${item.due} 再提醒"
+        val title = getString(R.string.timer_title, item.plan.name, item.due)
         val old = running[key]?.notification
         if (old != null && old.`when` == end && old.extras.getString(Notification.EXTRA_TITLE) == title &&
             !old.extras.getBoolean(REQUEST_PROMOTION) && old.flags and Notification.FLAG_ONGOING_EVENT == 0) continue
         val stop = command("stop", key)
         val builder = countdownBuilder(end).setContentTitle(title)
-            .setContentText("结束倒计时不会取消本次提醒")
+            .setContentText(getString(R.string.timer_hint))
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, "已服", command("done", key)).build())
-            .addAction(Notification.Action.Builder(null, "结束倒计时", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.taken), command("done", key)).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.stop_timer), stop).build())
         nm.notify(key, TIMER_ID, builder.build())
     }
 }
 
 private fun Context.countdownBuilder(end: Long): Notification.Builder {
-    val nm = getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel(TIMER_CHANNEL, "服药倒计时", NotificationManager.IMPORTANCE_LOW))
     return Notification.Builder(this, TIMER_CHANNEL)
         .setSmallIcon(R.drawable.pill).setContentIntent(openApp())
         .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -159,9 +158,9 @@ internal const val LIVE_TEST_ID = 4
 internal fun Context.startLiveTest() {
     val nm = getSystemService(NotificationManager::class.java)
     val promote = Build.VERSION.SDK_INT >= 36 && nm.canPostPromotedNotifications()
-    val test = doseNotification("药记 · 待服提醒测试", "仅用于测试展示效果，无需服药。",
+    val test = doseNotification(getString(R.string.live_test_title), getString(R.string.live_test_hint),
         promote, 1, System.currentTimeMillis() + 60_000L)
-        .addAction(Notification.Action.Builder(null, "结束测试", command("stop-test")).build())
+        .addAction(Notification.Action.Builder(null, getString(R.string.stop_test), command("stop-test")).build())
         .build()
     nm.notify(LIVE_TEST_ID, test)
 }
@@ -181,7 +180,7 @@ class Reminder : BroadcastReceiver() {
             "done", "later" -> context.record(intent.getStringExtra("key").orEmpty(), action)
             "timer" -> if (context.timerNotificationsEnabled()) {
                 context.record(intent.getStringExtra("key").orEmpty(), action, LocalTime.now().plusMinutes(10))
-            } else Toast.makeText(context, "请在通知设置中开启服药倒计时", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(context, context.getString(R.string.enable_timer), Toast.LENGTH_LONG).show()
             "stop" -> {
                 Plans(context).prefs.edit().remove("timer/${intent.getStringExtra("key")}").apply()
                 context.refresh()

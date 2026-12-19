@@ -19,7 +19,7 @@ class SquareWidget : Widget()
 class WideWidget : Widget()
 class ListWidget : Widget()
 
-data class Preset(val title: String, val provider: Class<out Widget>, val width: Int, val height: Int)
+data class Preset(val title: Int, val provider: Class<out Widget>, val width: Int, val height: Int)
 
 open class Widget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = context.refresh()
@@ -32,11 +32,11 @@ open class Widget : AppWidgetProvider() {
 
     companion object {
         val presets = listOf(
-            Preset("2×1  便签", StripWidget::class.java, 110, 40),
-            Preset("2×2  方卡", SquareWidget::class.java, 110, 110),
-            Preset("3×2  今日服药", Widget::class.java, 180, 110),
-            Preset("4×2  横卡", WideWidget::class.java, 250, 110),
-            Preset("4×3  服药清单", ListWidget::class.java, 250, 180)
+            Preset(R.string.preset_strip, StripWidget::class.java, 110, 40),
+            Preset(R.string.preset_square, SquareWidget::class.java, 110, 110),
+            Preset(R.string.preset_today, Widget::class.java, 180, 110),
+            Preset(R.string.preset_wide, WideWidget::class.java, 250, 110),
+            Preset(R.string.preset_list, ListWidget::class.java, 250, 180)
         )
 
         fun render(c: Context, entries: List<Entry>, date: LocalDate) {
@@ -82,13 +82,14 @@ open class Widget : AppWidgetProvider() {
             val narrow = w < 178 * scale
             val views = RemoteViews(c.packageName, if (strip) R.layout.widget_strip else R.layout.widget)
             val label = when {
-                first != null -> "${first.due}  待服${pending.size}次"
-                entries.isEmpty() -> "今日无安排"
-                else -> "今日已服完"
+                first != null -> c.getString(R.string.widget_due, first.due, pending.size)
+                entries.isEmpty() -> c.getString(R.string.empty_today)
+                else -> c.getString(R.string.all_taken)
             }
-            val day = "${date.monthValue}月${date.dayOfMonth}日 周${weekdays[date.dayOfWeek.value-1]}"
+            val day = c.displayDate(date, "MMMdEEE")
+            views.setTextViewText(R.id.done, c.getString(R.string.taken))
             val recent = entries.maxByOrNull { it.taken.orEmpty() }
-            val detail = first?.plan?.label ?: recent?.let { "${it.taken}  ${it.plan.name}" } ?: "查看计划"
+            val detail = first?.plan?.label ?: recent?.let { "${it.taken}  ${it.plan.name}" } ?: c.getString(R.string.view_plans)
             views.setTextViewText(R.id.state, if (w >= 242 * scale && !strip) "$day  ·  $label" else label)
             views.setTextViewText(R.id.medicine, detail)
             views.setOnClickPendingIntent(R.id.root, c.openApp())
@@ -96,12 +97,12 @@ open class Widget : AppWidgetProvider() {
             views.setViewVisibility(R.id.done, if (showDone) View.VISIBLE else View.GONE)
             if (showDone && first != null) {
                 views.setOnClickPendingIntent(R.id.done, c.command("done", first.key))
-                views.setContentDescription(R.id.done, "记录${first.plan.name} ${first.slot.time}已服")
+                views.setContentDescription(R.id.done, c.getString(R.string.record_dose, first.plan.name, first.slot.time))
             }
             if (strip) return views
             views.setViewVisibility(R.id.actions, if (first == null) View.GONE else View.VISIBLE)
             if (first != null) {
-                views.setTextViewText(R.id.later, if (narrow) "稍后" else "稍后提醒")
+                views.setTextViewText(R.id.later, if (narrow) c.getString(R.string.later) else c.getString(R.string.snooze))
                 val intent = Intent(c, MainActivity::class.java)
                     .setData(Uri.parse("yaoji://snooze/${first.key}")).putExtra("snooze", first.key)
                 views.setOnClickPendingIntent(R.id.later, PendingIntent.getActivity(c, 0, intent,

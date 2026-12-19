@@ -8,6 +8,10 @@
 
 ## 使用
 
+支持简体中文和英文，默认跟随系统，未匹配到支持的语言时使用英文。Android 13 及以上可在「设置 → 应用外观 → 应用语言」单独切换。日期和星期随语言变化，时间使用 24 小时制。切换语言不会翻译你填写的药名、剂量和备注。
+
+**English:** YaoJi is an offline medication reminder for Android 8.0 and later. No account or internet access is required. On Android 13 and later, go to **Settings → Appearance → App language** to change the language. Earlier versions follow the system language. Times use the 24-hour clock.
+
 1. 在「计划」中添加药品，填写每次用量和备注，选择重复的星期和一个或多个提醒时间。
 2. 允许通知，在「设置 → 桌面小组件」选择卡片。上下滑动可查看当天其他安排。
 3. 暂时不方便时，点「稍后提醒」选择稍晚的时间。划掉通知后，桌面仍显示待服。实际服药后再点「已服」。

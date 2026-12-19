@@ -10,15 +10,15 @@
         <package android:name="com.coloros.safecenter"/>
         <package android:name="com.vivo.permissionmanager"/>
     </queries>
-    <application android:label="药记" android:allowBackup="false" android:icon="@drawable/logo"
-        android:theme="@style/AppTheme">
+    <application android:label="@string/app_name" android:allowBackup="false" android:icon="@drawable/logo"
+        android:localeConfig="@xml/locales" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".BackgroundActivity" android:exported="false" android:label="后台运行保障"/>
+        <activity android:name=".BackgroundActivity" android:exported="false" android:label="@string/background"/>
         <activity android:name=".WidgetAction" android:theme="@android:style/Theme.NoDisplay"
             android:exported="false" android:taskAffinity="" android:excludeFromRecents="true"/>
         <service android:name=".DoseService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS"/>
@@ -28,28 +28,29 @@
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
-        <receiver android:name=".Widget" android:exported="false" android:label="药记 · 今日服药">
+        <receiver android:name=".Widget" android:exported="false" android:label="@string/widget_today">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
         </receiver>
-        <receiver android:name=".StripWidget" android:exported="false" android:label="药记 · 便签">
+        <receiver android:name=".StripWidget" android:exported="false" android:label="@string/widget_strip">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/strip"/>
         </receiver>
-        <receiver android:name=".SquareWidget" android:exported="false" android:label="药记 · 方卡">
+        <receiver android:name=".SquareWidget" android:exported="false" android:label="@string/widget_square">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/square"/>
         </receiver>
-        <receiver android:name=".WideWidget" android:exported="false" android:label="药记 · 横卡">
+        <receiver android:name=".WideWidget" android:exported="false" android:label="@string/widget_wide">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/wide"/>
         </receiver>
-        <receiver android:name=".ListWidget" android:exported="false" android:label="药记 · 服药清单">
+        <receiver android:name=".ListWidget" android:exported="false" android:label="@string/widget_list">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/list"/>
         </receiver>

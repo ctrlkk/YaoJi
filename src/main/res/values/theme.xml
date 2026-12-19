@@ -8,13 +8,14 @@
     <color name="on_accent">#FFFFFF</color>
     <color name="soft">#E2F1E9</color>
     <color name="widget_surface">#EFF8F2</color>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <bool name="light_navigation">true</bool>
+    <style name="AppTheme" parent="AppThemeBase"/>
+    <style name="AppThemeBase" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:statusBarColor">@color/canvas</item>
-        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog</item>
     </style>
     <style name="AppDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
